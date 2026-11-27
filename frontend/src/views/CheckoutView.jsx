@@ -52,8 +52,8 @@ function CheckoutView({ carrito, sesion, vaciarCarrito }) {
 
     try {
       await crearPedido(nuevoPedido)
+      await vaciarCarrito()
       setPedido(nuevoPedido)
-      vaciarCarrito()
       setResultado("exito")
     } catch {
       setResultado("error")

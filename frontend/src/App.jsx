@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Route, Routes } from "react-router-dom"
 import NavbarTienda from "./components/NavbarTienda"
 import FooterTienda from "./components/FooterTienda"
-import { iniciarDatos } from "./data/db"
+import { iniciarDatos, listarCarrito, agregarAlCarritoApi, cambiarCantidadApi, quitarDelCarritoApi, vaciarCarritoApi } from "./data/db"
 import InicioView from "./views/InicioView"
 import TiendaView from "./views/TiendaView"
 import DetalleProductoView from "./views/DetalleProductoView"
@@ -24,52 +24,31 @@ function App() {
     JSON.parse(sessionStorage.getItem("usuarioSesion"))
   )
 
-  const [carrito, setCarrito] = useState(
-  JSON.parse(localStorage.getItem("carrito") || "[]")
-)
+  const [carrito, setCarrito] = useState([])
 
     useEffect(() => {iniciarDatos()}, [])
 
-    useEffect(() => {localStorage.setItem("carrito", JSON.stringify(carrito))}, [carrito])
+    // el carrito vive en la base de datos (tabla carrito), no en localStorage
+    useEffect(() => {
+      listarCarrito().then(setCarrito).catch(() => setCarrito([]))
+    }, [])
 
-function agregarAlCarrito(producto) {
-  const existe = carrito.find((item) => item.id === producto.id)
-
-  if (existe) {
-    setCarrito(carrito.map((item) => item.id === producto.id ? { ...item, cantidad: item.cantidad + 1 }: item))
-    return
-  }
-
-  setCarrito([
-    ...carrito,
-    {
-      id: producto.id,
-      nombre: producto.nombre,
-      precio: producto.precioOferta || producto.precio,
-      img: producto.img,
-      cantidad: 1,
-    },
-  ])
+async function agregarAlCarrito(producto) {
+  setCarrito(await agregarAlCarritoApi(producto.id))
 }
 
-function vaciarCarrito() {
-  setCarrito([])
+async function vaciarCarrito() {
+  setCarrito(await vaciarCarritoApi())
 }
 
-function cambiarCantidad(id, cambio) {
-  setCarrito(
-    carrito
-      .map((item) =>
-        item.id === id
-          ? { ...item, cantidad: item.cantidad + cambio }
-          : item
-      )
-      .filter((item) => item.cantidad > 0)
-  )
+async function cambiarCantidad(id, cambio) {
+  const item = carrito.find((producto) => producto.id === id)
+  if (!item) return
+  setCarrito(await cambiarCantidadApi(id, item.cantidad + cambio))
 }
 
-function eliminarDelCarrito(id) {
-  setCarrito(carrito.filter((item) => item.id !== id))
+async function eliminarDelCarrito(id) {
+  setCarrito(await quitarDelCarritoApi(id))
 }
 
   return (

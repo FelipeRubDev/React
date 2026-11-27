@@ -92,6 +92,44 @@ export async function crearUsuario(usuario) {
   return respuesta.ok
 }
 
+// Carrito (persiste en la tabla carrito del backend)
+function itemDeCarrito({ producto, cantidad }) {
+  return {
+    id: producto.id,
+    nombre: producto.nombre,
+    precio: producto.precioOferta || producto.precio,
+    img: producto.imagen,
+    cantidad,
+  }
+}
+
+export async function listarCarrito() {
+  const respuesta = await fetch(API + "/carrito")
+  const items = await respuesta.json()
+  return items.map(itemDeCarrito)
+}
+
+export async function agregarAlCarritoApi(productoId, cantidad = 1) {
+  await fetch(API + "/carrito", opciones("POST", { productoId, cantidad }))
+  return listarCarrito()
+}
+
+export async function cambiarCantidadApi(productoId, cantidad) {
+  if (cantidad <= 0) return quitarDelCarritoApi(productoId)
+  await fetch(API + "/carrito/" + productoId, opciones("PUT", { productoId, cantidad }))
+  return listarCarrito()
+}
+
+export async function quitarDelCarritoApi(productoId) {
+  await fetch(API + "/carrito/" + productoId, opciones("DELETE"))
+  return listarCarrito()
+}
+
+export async function vaciarCarritoApi() {
+  await fetch(API + "/carrito", opciones("DELETE"))
+  return []
+}
+
 // Pedidos (boletas)
 export async function crearPedido(pedido) {
   const items = pedido.items.map((item) => ({ productoId: item.id, cantidad: item.cantidad }))
